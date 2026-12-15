@@ -41,7 +41,7 @@ interface Props {
 }
 
 function runLabel(run: CompareRunEntry) {
-  return `${run.provider}::${run.model} (${run.suite_name})`;
+  return `${run.provider}::${run.model} (${run.suite_name} · ${run.id.slice(0, 8)})`;
 }
 
 /** Average a metric across all cases that share the same groupBy value. */
@@ -58,7 +58,9 @@ function buildData(
   return xValues.map((xVal) => {
     const row: Record<string, number | string> = { x: xVal };
     for (const run of runs) {
-      const matching = run.cases.filter((c) => c[groupBy] === xVal);
+      const matching = run.cases.filter((c) =>
+        c[groupBy] === xVal && (metric !== "avg_ttft_ms" || (c.streaming && c.successful_requests > 0))
+      );
       if (matching.length === 0) continue;
       const avg = matching.reduce((s, c) => s + (c[metric] as number), 0) / matching.length;
       row[runLabel(run)] = parseFloat(avg.toFixed(4));

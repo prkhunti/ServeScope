@@ -3,14 +3,19 @@ requires = ["setuptools>=69", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "inferx"
+name = "servescope"
 version = "0.1.0"
-description = "Low-latency LLM inference and benchmarking platform."
-readme = "README.md"
+license = {file = "LICENSE"}
+description = "Benchmark LLM endpoints and gate performance regressions."
+readme = "packages/servescope/README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["httpx>=0.27,<0.28", "pydantic>=2.9,<3"]
+
+[project.scripts]
+servescope = "servescope.cli:main"
 
 [project.optional-dependencies]
+sdk-dev = ["pytest==8.3.3", "pytest-asyncio==0.24.0", "ruff==0.11.7", "mypy==1.15.0"]
 api = [
   "fastapi==0.115.0",
   "uvicorn[standard]==0.30.6",
@@ -35,8 +40,14 @@ dev = [
   "mypy==1.15.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/prkhunti/ServeScope"
+Issues = "https://github.com/prkhunti/ServeScope/issues"
+
 [tool.setuptools.packages.find]
-include = ["alembic*", "apps*", "packages*"]
+where = ["packages"]
+include = ["servescope*"]
+namespaces = false
 
 [tool.ruff]
 line-length = 100

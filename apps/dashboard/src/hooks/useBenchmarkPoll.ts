@@ -1,49 +1,52 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { getBenchmark, getBenchmarkResults } from "@/lib/api";
 import type { RunResults, RunSummary } from "@/lib/types";
 
 const POLL_MS = 2000;
 
+interface RunState {
+  id: string;
+  summary: RunSummary | null;
+  results: RunResults | null;
+  error: string | null;
+}
+
 export function useBenchmarkPoll(runId: string | null) {
-  const [summary, setSummary] = useState<RunSummary | null>(null);
-  const [results, setResults] = useState<RunResults | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const poll = useCallback(async (id: string) => {
-    try {
-      const s = await getBenchmark(id);
-      setSummary(s);
-
-      if (s.status === "completed") {
-        const r = await getBenchmarkResults(id);
-        setResults(r);
-        return; // stop polling
-      }
-
-      if (s.status === "failed") {
-        setError(s.error ?? "Run failed");
-        return;
-      }
-
-      // still running — schedule next poll
-      timerRef.current = setTimeout(() => poll(id), POLL_MS);
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Poll failed");
-    }
-  }, []);
+  const [state, setState] = useState<RunState | null>(null);
 
   useEffect(() => {
     if (!runId) return;
-    setResults(null);
-    setError(null);
-    poll(runId);
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [runId, poll]);
+    const id = runId;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-  return { summary, results, error };
+    async function poll() {
+      let summary: RunSummary | null = null;
+      try {
+        summary = await getBenchmark(id);
+        if (cancelled) return;
+        const results = summary.status === "completed" ? await getBenchmarkResults(id) : null;
+        if (cancelled) return;
+        const error = summary.status === "failed" ? summary.error ?? "Run failed" : null;
+        setState({ id, summary, results, error });
+        if (summary.status === "pending" || summary.status === "running") {
+          timer = setTimeout(poll, POLL_MS);
+        }
+      } catch (e: unknown) {
+        if (cancelled) return;
+        const error = e instanceof Error ? e.message : "Poll failed";
+        setState({ id, summary, results: null, error });
+      }
+    }
+
+    void poll();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [runId]);
+
+  return state?.id === runId ? state : { summary: null, results: null, error: null };
 }

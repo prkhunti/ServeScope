@@ -58,6 +58,12 @@ jobs:
             -e DATABASE_URL=sqlite+aiosqlite:///:memory: \
             api pytest tests -q
 
+      - name: Run the echo application with PostgreSQL
+        run: |
+          docker compose -f infra/docker-compose.yaml up -d --wait api
+          make migrate
+          make smoke
+
       - name: Tear down
         if: always()
         run: docker compose -f infra/docker-compose.yaml down --volumes --remove-orphans

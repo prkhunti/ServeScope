@@ -3,14 +3,13 @@
         typecheck clean bench dev dev-up dev-down dev-build dev-logs qwen-up qwen-pull \
         qwen-down qwen-logs qwen-smoke _docker-check
 
-# InferX is a Docker-only project. Every target below dispatches into Docker
-# Compose; there is no supported path for running the API, dashboard, worker,
-# Postgres, Redis, or Prometheus directly on the host.
-
-COMPOSE      := docker compose -f infra/docker-compose.yaml
-COMPOSE_DEV  := docker compose -f infra/docker-compose.yaml \
-                              -f infra/docker-compose.dev.yaml
-COMPOSE_QWEN := docker compose -f infra/docker-compose.yaml --profile local-llm
+.DEFAULT_GOAL := help
+.PHONY: env smoke
+# Load root settings even though the Compose files live under infra/.
+SETTINGS     := --env-file $(if $(wildcard .env),.env,.env.example)
+COMPOSE      := docker compose $(SETTINGS) -f infra/docker-compose.yaml
+COMPOSE_DEV  := $(COMPOSE) -f infra/docker-compose.dev.yaml
+COMPOSE_QWEN := $(COMPOSE) --profile local-llm
 QWEN_MODEL   ?= qwen2.5:1.5b-instruct
 
 # ── Preflight ─────────────────────────────────────────────────────────────────
@@ -18,11 +17,11 @@ QWEN_MODEL   ?= qwen2.5:1.5b-instruct
 _docker-check: ## Verify Docker and Compose are available
 	@command -v docker >/dev/null 2>&1 || { \
 	  echo "Error: 'docker' is not installed or not on PATH."; \
-	  echo "InferX runs only inside Docker Compose. Install Docker Desktop or Docker Engine first."; \
+	  echo "ServeScope application services run inside Docker Compose. Install Docker Desktop or Docker Engine first."; \
 	  exit 1; }
 	@docker compose version >/dev/null 2>&1 || { \
 	  echo "Error: 'docker compose' plugin is not available."; \
-	  echo "InferX requires Docker Compose v2 ('docker compose ...'). Install the Compose plugin."; \
+	  echo "ServeScope requires Docker Compose v2 ('docker compose ...'). Install the Compose plugin."; \
 	  exit 1; }
 
 help: ## Show this help
@@ -31,17 +30,20 @@ help: ## Show this help
 
 # ── Services ──────────────────────────────────────────────────────────────────
 
+env: ## Create local settings without overwriting existing values
+	test -f .env || cp .env.example .env
+
 up: _docker-check ## Start all services
 	$(COMPOSE) up -d
 
 up-build: _docker-check ## Rebuild and start all services
-	$(COMPOSE) up -d --build
+	$(COMPOSE) up -d --build --wait
 
 down: _docker-check ## Stop all services
 	$(COMPOSE) down
 
 down-v: _docker-check ## Stop services and remove data volumes
-	$(COMPOSE) down -v
+	$(COMPOSE_QWEN) down -v
 
 build: _docker-check ## Rebuild all Docker images without cache
 	$(COMPOSE) build --no-cache
@@ -60,7 +62,7 @@ qwen-pull: _docker-check ## Pull the configured free Qwen model into Ollama
 
 qwen-up: qwen-pull ## Build and start the complete stack with local Qwen
 	LLM_PROVIDER=ollama LLM_MODEL=$(QWEN_MODEL) \
-	QWEN_MODEL=$(QWEN_MODEL) $(COMPOSE_QWEN) up -d --build
+	QWEN_MODEL=$(QWEN_MODEL) $(COMPOSE_QWEN) up -d --build api dashboard prometheus ollama --wait
 	$(COMPOSE_QWEN) exec -T api alembic upgrade head
 
 qwen-smoke: _docker-check ## Test sync, streaming, metrics, and benchmarks with Qwen
@@ -92,7 +94,7 @@ dev-logs: _docker-check ## Tail development service logs
 # ── Database ──────────────────────────────────────────────────────────────────
 
 migrate: _docker-check ## Run database migrations
-	$(COMPOSE) exec api alembic upgrade head
+	$(COMPOSE) exec -T api alembic upgrade head
 
 migrate-new: _docker-check ## Create a migration (usage: make migrate-new MSG="add table")
 	$(COMPOSE) exec api alembic revision --autogenerate -m "$(MSG)"
@@ -115,16 +117,16 @@ db-shell: shell-db ## Open psql in the Postgres container
 # ── Quality ───────────────────────────────────────────────────────────────────
 
 test: _docker-check ## Run the full test suite
-	$(COMPOSE) exec api pytest tests/ -v
+	$(COMPOSE) exec -T -e DATABASE_URL=sqlite+aiosqlite:///:memory: api pytest tests/ -v
 
 test-unit: _docker-check ## Run unit tests
-	$(COMPOSE) exec api pytest tests/unit -v
+	$(COMPOSE) exec -T -e DATABASE_URL=sqlite+aiosqlite:///:memory: api pytest tests/unit -v
 
 test-integration: _docker-check ## Run integration tests
-	$(COMPOSE) exec api pytest tests/integration -v
+	$(COMPOSE) exec -T -e DATABASE_URL=sqlite+aiosqlite:///:memory: api pytest tests/integration -v
 
 test-eval: _docker-check ## Run evaluation tests
-	$(COMPOSE) exec api pytest tests/eval -v
+	$(COMPOSE) exec -T -e DATABASE_URL=sqlite+aiosqlite:///:memory: api pytest tests/eval -v
 
 lint: _docker-check ## Run Ruff lint checks
 	$(COMPOSE) exec api ruff check apps packages tests alembic scripts
@@ -144,4 +146,9 @@ clean: _docker-check ## Remove Python cache files
 # ── Benchmarks ────────────────────────────────────────────────────────────────
 
 bench: _docker-check ## Run the default benchmark suite
-	$(COMPOSE) exec api python -m packages.benchmarks.runner --suite configs/benchmark_suites/default.yaml
+	$(COMPOSE) exec -T api curl -fsS -H "Content-Type: application/json" \
+	  -d '{"suite_file":"default.yaml"}' http://localhost:8000/benchmarks/run
+	@echo
+
+smoke: _docker-check ## Verify generation, streaming, persistence and benchmarks with echo
+	$(COMPOSE) exec -T api python scripts/smoke_pipeline.py --provider echo --model echo

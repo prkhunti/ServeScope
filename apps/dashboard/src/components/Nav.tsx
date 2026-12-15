@@ -19,7 +19,7 @@ export function Nav() {
     <nav className="flex items-center gap-1 px-4 py-3 border-b border-zinc-800 bg-zinc-950">
       <Link href="/" className="flex items-center gap-2 mr-6">
         <Zap className="w-4 h-4 text-sky-400" />
-        <span className="text-sm font-semibold tracking-widest text-zinc-100">INFERX</span>
+        <span className="text-sm font-semibold tracking-widest text-zinc-100">SERVESCOPE</span>
       </Link>
 
       {links.map(({ href, label, icon: Icon }) => (

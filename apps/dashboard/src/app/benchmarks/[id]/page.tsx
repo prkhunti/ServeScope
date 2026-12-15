@@ -52,8 +52,8 @@ function CaseTable({ cases }: { cases: CaseStats[] }) {
               <td className="px-3 py-2 text-amber-400 tabular-nums">{c.p95_latency_ms.toFixed(0)}</td>
               <td className="px-3 py-2 text-red-400 tabular-nums">{c.p99_latency_ms.toFixed(0)}</td>
               <td className="px-3 py-2 text-zinc-600 tabular-nums">{c.max_latency_ms.toFixed(0)}</td>
-              <td className="px-3 py-2 text-violet-400 tabular-nums">{c.p50_ttft_ms.toFixed(0)}</td>
-              <td className="px-3 py-2 text-fuchsia-400 tabular-nums">{c.p95_ttft_ms.toFixed(0)}</td>
+              <td className="px-3 py-2 text-violet-400 tabular-nums">{c.streaming && c.successful_requests ? c.p50_ttft_ms.toFixed(0) : "—"}</td>
+              <td className="px-3 py-2 text-fuchsia-400 tabular-nums">{c.streaming && c.successful_requests ? c.p95_ttft_ms.toFixed(0) : "—"}</td>
               <td className="px-3 py-2 text-emerald-400 tabular-nums">{c.throughput_rps.toFixed(2)}</td>
               <td className="px-3 py-2 text-indigo-400 tabular-nums">{c.throughput_tps.toFixed(1)}</td>
               <td className={clsx("px-3 py-2 tabular-nums", c.error_rate > 0.05 ? "text-red-400" : "text-zinc-400")}>
@@ -76,9 +76,10 @@ export default function ResultsPage({ params }: { params: Promise<{ id: string }
 
   const cases = results?.cases ?? [];
 
+  const streams = cases.filter((c) => c.streaming && c.successful_requests > 0);
   const summaryStats = cases.length > 0 ? {
     p95: mean(cases.map((c) => c.p95_latency_ms)).toFixed(0),
-    avgTTFT: mean(cases.map((c) => c.avg_ttft_ms)).toFixed(0),
+    avgTTFT: streams.length ? mean(streams.map((c) => c.avg_ttft_ms)).toFixed(0) : null,
     maxRPS: Math.max(...cases.map((c) => c.throughput_rps)).toFixed(2),
     errRate: (mean(cases.map((c) => c.error_rate)) * 100).toFixed(1),
   } : null;
@@ -128,7 +129,7 @@ export default function ResultsPage({ params }: { params: Promise<{ id: string }
       {summaryStats && (
         <div className="grid grid-cols-4 gap-3">
           <StatCard label="Avg P95 latency" value={summaryStats.p95} unit="ms" accent />
-          <StatCard label="Avg TTFT" value={summaryStats.avgTTFT} unit="ms" />
+          <StatCard label="Avg streaming TTFT" value={summaryStats.avgTTFT ?? "n/a"} unit={streams.length ? "ms" : undefined} />
           <StatCard label="Peak RPS" value={summaryStats.maxRPS} accent />
           <StatCard label="Avg error rate" value={`${summaryStats.errRate}%`} />
         </div>
@@ -170,7 +171,7 @@ export default function ResultsPage({ params }: { params: Promise<{ id: string }
 
           <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4">
             <SectionHeader>Time to First Token (ms)</SectionHeader>
-            <TTFTChart cases={cases} />
+            {streams.length ? <TTFTChart cases={streams} /> : <p>No successful streaming cases.</p>}
           </div>
 
           {/* Full results table */}

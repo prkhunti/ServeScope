@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     )
 
     # -- API -------------------------------------------------------------------
-    app_name: str = "InferX"
+    app_name: str = "ServeScope"
     debug: bool = False
 
     # -- LLM providers ---------------------------------------------------------

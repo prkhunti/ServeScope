@@ -16,18 +16,9 @@ interface Props {
   cases: CaseStats[];
 }
 
-function shortName(name: string) {
-  // e.g. "suite__c5__p200__o150__sync" → "c5 p200 sync"
-  return name
-    .split("__")
-    .slice(1)
-    .map((s) => s.replace(/^[a-z]/, ""))
-    .join(" ");
-}
-
 export function LatencyChart({ cases }: Props) {
   const data = cases.map((c) => ({
-    name: shortName(c.case_name),
+    name: c.case_name.split("__").slice(1).join(" "),
     P50: c.p50_latency_ms,
     P95: c.p95_latency_ms,
     P99: c.p99_latency_ms,
@@ -35,14 +26,16 @@ export function LatencyChart({ cases }: Props) {
 
   return (
     <ResponsiveContainer width="100%" height={260}>
-      <BarChart data={data} margin={{ top: 4, right: 16, bottom: 40, left: 8 }}>
+      <BarChart data={data} margin={{ top: 4, right: 16, bottom: 2, left: 8 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
         <XAxis
           dataKey="name"
           tick={{ fill: "#71717a", fontSize: 10 }}
           angle={-35}
           textAnchor="end"
-          interval={0}
+          height={85}
+          interval="preserveStartEnd"
+          minTickGap={3}
         />
         <YAxis tick={{ fill: "#71717a", fontSize: 10 }} unit="ms" width={56} />
         <Tooltip

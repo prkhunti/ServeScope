@@ -36,7 +36,7 @@ interface RunAggregate {
   p50: number;
   p95: number;
   p99: number;
-  ttft: number;
+  ttft: number | null;
   rps: number;
   tps: number;
   cost: number;
@@ -44,12 +44,13 @@ interface RunAggregate {
 
 function aggregate(run: CompareRunEntry): RunAggregate {
   const c = run.cases;
+  const streams = c.filter((x) => x.streaming && x.successful_requests > 0);
   return {
     run,
     p50:  mean(c.map((x) => x.p50_latency_ms)),
     p95:  mean(c.map((x) => x.p95_latency_ms)),
     p99:  mean(c.map((x) => x.p99_latency_ms)),
-    ttft: mean(c.map((x) => x.avg_ttft_ms)),
+    ttft: streams.length ? mean(streams.map((x) => x.avg_ttft_ms)) : null,
     rps:  mean(c.map((x) => x.throughput_rps)),
     tps:  mean(c.map((x) => x.throughput_tps)),
     cost: mean(c.map((x) => x.avg_cost_per_request)),
@@ -90,10 +91,10 @@ function SummaryTable({ aggs }: { aggs: RunAggregate[] }) {
                 <p className="text-zinc-600 mt-0.5">{agg.run.suite_name}</p>
               </td>
               {SUMMARY_COLS.map((col) => {
-                const val = agg[col.key] as number;
-                const best = col.lowerBetter
-                  ? Math.min(...aggs.map((a) => a[col.key] as number))
-                  : Math.max(...aggs.map((a) => a[col.key] as number));
+                const val = agg[col.key];
+                if (val === null) return <td key={col.key} className="px-3 py-2">n/a</td>;
+                const values = aggs.map((a) => a[col.key]).filter((n): n is number => n !== null);
+                const best = col.lowerBetter ? Math.min(...values) : Math.max(...values);
                 const isBest = Math.abs(val - best) < 0.0001;
                 return (
                   <td

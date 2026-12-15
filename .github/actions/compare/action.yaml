@@ -1,0 +1,17 @@
+name: ServeScope performance gate
+description: Compare existing reports with an already installed ServeScope CLI
+inputs:
+  baseline:
+    description: Baseline JSON report path
+    required: true
+  candidate:
+    description: Candidate JSON report path
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        SERVESCOPE_BASELINE: ${{ inputs.baseline }}
+        SERVESCOPE_CANDIDATE: ${{ inputs.candidate }}
+      run: servescope compare "$SERVESCOPE_BASELINE" "$SERVESCOPE_CANDIDATE" --format json

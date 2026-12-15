@@ -11,27 +11,25 @@ import {
 } from "recharts";
 import type { CaseStats } from "@/lib/types";
 
-function shortName(name: string) {
-  return name.split("__").slice(1).map((s) => s.replace(/^[a-z]/, "")).join(" ");
-}
-
 export function TTFTChart({ cases }: { cases: CaseStats[] }) {
   const data = cases.map((c) => ({
-    name: shortName(c.case_name),
+    name: c.case_name.split("__").slice(1).join(" "),
     "Avg TTFT": c.avg_ttft_ms,
     "P95 TTFT": c.p95_ttft_ms,
   }));
 
   return (
     <ResponsiveContainer width="100%" height={260}>
-      <BarChart data={data} margin={{ top: 4, right: 16, bottom: 40, left: 8 }}>
+      <BarChart data={data} margin={{ top: 4, right: 16, bottom: 2, left: 8 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
         <XAxis
           dataKey="name"
           tick={{ fill: "#71717a", fontSize: 10 }}
           angle={-35}
           textAnchor="end"
-          interval={0}
+          height={85}
+          interval="preserveStartEnd"
+          minTickGap={3}
         />
         <YAxis tick={{ fill: "#71717a", fontSize: 10 }} unit="ms" width={56} />
         <Tooltip

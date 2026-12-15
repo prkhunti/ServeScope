@@ -3,7 +3,7 @@ import "./globals.css";
 import { Nav } from "@/components/Nav";
 
 export const metadata: Metadata = {
-  title: "InferX",
+  title: "ServeScope",
   description: "Low-Latency LLM Inference and Benchmarking Platform",
 };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { listBenchmarks, listModels, startBenchmark } from "@/lib/api";
 import type { ModelProfile, RunSummary } from "@/lib/types";
@@ -42,22 +42,27 @@ export default function BenchmarksPage() {
   const parseInts = (val: string) =>
     val.split(",").map((v) => parseInt(v.trim())).filter((n) => !isNaN(n));
 
-  const fetchRuns = useCallback(async () => {
-    try {
-      const r = await listBenchmarks();
-      setRuns(r);
-    } catch {}
-  }, []);
+  const fetchRuns = () =>
+    listBenchmarks()
+      .then(setRuns)
+      .catch(() => setError("Could not load benchmark runs."));
 
   useEffect(() => {
-    listModels()
-      .then((catalog) => {
+    let cancelled = false;
+    Promise.all([listModels(), listBenchmarks()])
+      .then(([catalog, history]) => {
+        if (cancelled) return;
         setModels(catalog.models);
         setModel(`${catalog.default.provider}::${catalog.default.model}`);
+        setRuns(history);
       })
-      .catch(() => {});
-    fetchRuns();
-  }, [fetchRuns]);
+      .catch(() => {
+        if (!cancelled) setError("Could not load the model catalog or benchmark runs.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSubmit = async () => {
     setError(null);

@@ -2,30 +2,13 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Docker-only policy
+## Execution scope
 
-InferX runs **only inside Docker Compose**. There is no supported path for
-installing or running the API, dashboard, worker, Postgres, Redis, or
-Prometheus directly on the host.
-
-This overrides the "keep host dev helper scripts in `scripts/`" guidance
-in the global `~/.claude/CLAUDE.md` for this repo specifically. Concretely:
-
-- Do **not** add `scripts/api-dev.sh`, `scripts/dashboard-dev.sh`, or any
-  other helper that boots a service outside the Compose stack.
-- Do **not** add host-localhost defaults to `.env.example`, `apps/api/config.py`,
-  or any other settings module — defaults must use the Compose service
-  hostnames (`postgres`, `redis`, `api`).
-- Do **not** document a `pip install -e ".[dev]"` / `npm run dev` host
-  workflow in the README or anywhere else. The `pyproject.toml` exists so
-  the Docker images can install the package; it is not a host install path.
-- New `Makefile` targets that touch the running stack must depend on the
-  `_docker-check` preflight (which verifies `docker` and the `docker compose`
-  v2 plugin are both available) so the command fails cleanly if Docker is
-  missing.
-- New services must ship with a Dockerfile under `infra/docker/` and a
-  service entry in `infra/docker-compose.yaml` (plus a `*.dev.yaml` overlay
-  if hot reload is needed) before any code lands.
+The standalone SDK and CLI support host Python 3.12+ with `.[sdk-dev]`. Keep their
+imports independent of the application and preserve honest missing-data metrics.
+The API, dashboard, databases and Prometheus remain Docker-first. Service defaults
+continue to use Compose hostnames, and stack Make targets use `_docker-check`.
+Public contributions are welcome; follow AGENTS.md and pyproject.toml.
 
 ## Build, lint, test (all run inside Docker)
 
@@ -45,7 +28,7 @@ make typecheck          # mypy
 ## Tech stack
 
 - Backend: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2 async, Alembic
-- Frontend: Next.js 14 (App Router), React, TypeScript, Tailwind
+- Frontend: Next.js 16 (App Router), React 19, TypeScript, Tailwind
 - Data: PostgreSQL 16, Redis 7
 - Observability: Prometheus, structured JSON logging
 - Tooling: Docker Compose v2, pytest, ruff, mypy

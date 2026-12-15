@@ -35,12 +35,12 @@ export function ThroughputChart({ cases }: Props) {
 
   return (
     <ResponsiveContainer width="100%" height={260}>
-      <LineChart data={data} margin={{ top: 4, right: 16, bottom: 16, left: 8 }}>
+      <LineChart data={data} margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
         <XAxis
           dataKey="concurrency"
           tick={{ fill: "#71717a", fontSize: 10 }}
-          label={{ value: "Concurrency", position: "insideBottom", offset: -8, fill: "#71717a", fontSize: 10 }}
+          tickFormatter={(n) => `c=${n}`}
         />
         <YAxis yAxisId="rps" tick={{ fill: "#71717a", fontSize: 10 }} width={40} />
         <YAxis yAxisId="tps" orientation="right" tick={{ fill: "#71717a", fontSize: 10 }} width={48} />

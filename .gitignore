@@ -27,7 +27,13 @@ yarn-error.log*
 # Env files
 .env
 .env.local
-.env.*.local
+.env.*
+!.env.example
+
+# Local benchmark reports
+/reports/
+/baseline.json
+/candidate.json
 
 # Docker
 *.log
@@ -43,3 +49,5 @@ Thumbs.db
 # Database
 *.sqlite
 *.db
+
+*.tsbuildinfo

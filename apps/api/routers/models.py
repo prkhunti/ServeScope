@@ -1,4 +1,4 @@
-"""Discover the model choices enabled by this InferX deployment."""
+"""Discover the model choices enabled by this ServeScope deployment."""
 
 from __future__ import annotations
 

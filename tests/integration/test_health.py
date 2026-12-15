@@ -6,7 +6,7 @@ async def test_health(client):
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
-    assert body["service"] == "InferX"
+    assert body["service"] == "ServeScope"
     assert "version" in body
 
 

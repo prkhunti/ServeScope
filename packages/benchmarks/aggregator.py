@@ -5,6 +5,8 @@ from __future__ import annotations
 import statistics
 from dataclasses import dataclass
 
+from servescope.stats import percentile as _percentile
+
 from packages.schemas.model_profile import model_registry
 
 
@@ -64,16 +66,6 @@ class CaseStats:
     total_cost: float = 0.0
     cost_per_1k_output_tokens: float = 0.0
 
-
-def _percentile(data: list[float], p: float) -> float:
-    """Return the interpolated percentile value for a numeric series."""
-    if not data:
-        return 0.0
-    sorted_data = sorted(data)
-    idx = (p / 100) * (len(sorted_data) - 1)
-    lo, hi = int(idx), min(int(idx) + 1, len(sorted_data) - 1)
-    frac = idx - lo
-    return round(sorted_data[lo] + frac * (sorted_data[hi] - sorted_data[lo]), 2)
 
 
 def _estimate_costs(

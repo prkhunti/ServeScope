@@ -26,13 +26,13 @@ async def lifespan(app: FastAPI):
     init_db(settings.database_url)
     model_registry.load_directory()
     logger.info(
-        "inferx.startup",
+        "servescope.startup",
         extra={"version": app.version, "models": model_registry.names()},
     )
     yield
     await get_backend_factory().aclose()
     await close_db()
-    logger.info("inferx.shutdown")
+    logger.info("servescope.shutdown")
 
 
 app = FastAPI(

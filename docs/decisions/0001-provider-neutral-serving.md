@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-InferX previously chose one process-wide backend through `BACKEND_TYPE`.
+ServeScope previously chose one process-wide backend through `BACKEND_TYPE`.
 Requests accepted arbitrary model strings, so the dashboard appeared to offer
 model choice while every request still used the same provider client.
 

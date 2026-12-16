@@ -4,6 +4,7 @@ Benchmark an LLM endpoint and stop a release when latency or errors exceed your 
 
 [![CI](https://github.com/prkhunti/ServeScope/actions/workflows/ci.yml/badge.svg)](https://github.com/prkhunti/ServeScope/actions/workflows/ci.yml)
 [![Standalone SDK](https://github.com/prkhunti/ServeScope/actions/workflows/sdk.yaml/badge.svg)](https://github.com/prkhunti/ServeScope/actions/workflows/sdk.yaml)
+[![Local Qwen benchmark](https://github.com/prkhunti/ServeScope/actions/workflows/qwen.yaml/badge.svg)](https://github.com/prkhunti/ServeScope/actions/workflows/qwen.yaml)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](infra/docker-compose.yaml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -228,6 +229,16 @@ database volumes. Services bind to localhost. Use only trusted local data.
 | Prometheus | <http://localhost:9090> |
 
 ## Quick Start: Real Local Qwen
+
+To test without installing anything locally, open [Local Qwen benchmark](https://github.com/prkhunti/ServeScope/actions/workflows/qwen.yaml)
+in GitHub Actions and select **Run workflow** on `main`. You need write access
+to run it, or you can use your own fork with Actions enabled. The workflow runs
+`qwen2.5:1.5b-instruct` through Ollama on the runner with cloud inference
+disabled. It uses no hosted API keys. Regular push CI stays offline for inference.
+
+The run checks the selected model on both synchronous and streamed responses,
+reads back their traces and metrics, runs two benchmark cases and checks the
+dashboard proxy, playground and benchmarks page. Timings depend on the runner.
 
 ### Prerequisites
 
